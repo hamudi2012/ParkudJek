@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PARKUD-JEK | Official App</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        :root { --primary: #FFD700; --dark: #1a1a1a; --success: #2ecc71; --danger: #ff4444; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f8f9fa; padding-bottom: 90px; }
+        
+        /* HEADER MEWAH GASSPOLL */
+        .header { 
+            background: linear-gradient(135deg, #FFD700 0%, #FFB800 100%); 
+            padding: 15px 20px; position: sticky; top: 0; z-index: 1000; 
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .header-logo-group { display: flex; align-items: center; gap: 12px; }
+        .header-logo-group i {
+            font-size: 24px; background: white; width: 45px; height: 45px; 
+            display: flex; align-items: center; justify-content: center; 
+            border-radius: 12px; animation: bounce 2s infinite; color: var(--dark);
+        }
+        .header-text h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--dark); }
+        .header-text span { font-size: 10px; background: rgba(0,0,0,0.1); padding: 2px 8px; border-radius: 20px; }
+        .status-indicator { display: flex; align-items: center; gap: 5px; font-size: 10px; background: white; padding: 5px 10px; border-radius: 20px; font-weight: bold; color: var(--success); }
+        .status-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; animation: pulse 1.5s infinite; }
+
+        /* CONTENT */
+        .content { padding: 15px; max-width: 500px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 18px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        /* MENU GRID (BALIK DEUI KOS TADI) */
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+        .menu-item { background: white; padding: 20px; border-radius: 18px; text-align: center; text-decoration: none; color: var(--dark); border: 1px solid #eee; font-weight: bold; transition: 0.3s; }
+        .menu-item:active { transform: scale(0.95); background: #fffdf0; }
+        .menu-item i { font-size: 32px; margin-bottom: 10px; display: block; color: var(--primary); text-shadow: 1px 1px 0 #000; }
+
+        #map { height: 250px; border-radius: 15px; margin-bottom: 15px; border: 2px solid var(--primary); }
+        .input-field { width: 100%; padding: 14px; margin-bottom: 12px; border-radius: 12px; border: 1.5px solid #eee; box-sizing: border-box; }
+        .btn-wa { background: var(--dark); color: var(--primary); padding: 16px; border-radius: 12px; width: 100%; font-weight: bold; border: none; cursor: pointer; text-align: center; text-decoration: none; display: block; }
+        
+        /* NAV BOTTOM */
+        .nav-bottom { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 1000; }
+        .nav-item { color: #bbb; text-align: center; font-size: 12px; text-decoration: none; flex: 1; }
+        .nav-item i { font-size: 22px; display: block; margin-bottom: 4px; }
+        .nav-item.active { color: var(--dark); font-weight: bold; }
+        .nav-item.active i { color: var(--primary); }
+
+        .hidden { display: none; }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-5px);} }
+        @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4);} 70% {box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);} 100% {box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);} }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-logo-group">
+        <i class="fas fa-horse"></i>
+        <div class="header-text">
+            <h1>PARKUD-JEK</h1>
+            <span><i class="fas fa-map-marker-alt"></i> Parungkuda, Sukabumi</span>
+        </div>
+    </div>
+    <div class="status-indicator"><div class="status-dot"></div> ONLINE</div>
+</div>
+
+<div id="home-tab" class="content">
+    <div class="card">
+        <h3 style="margin:0">Sampurasun, Parungkuda! 🙏</h3>
+        <p style="color: #666; font-size: 14px;">Ojol lokal paling gancang tur amanah. Pilih layanan:</p>
+    </div>
+    <div class="menu-grid">
+        <a href="https://wa.me/6285691451094?text=Halo%20Admin,%20mau%20pesan%20Ojek" class="menu-item"><i class="fas fa-motorcycle"></i>Ojek</a>
+        <a href="https://wa.me/6285691451094?text=Halo%20Admin,%20mau%20kirim%20barang" class="menu-item"><i class="fas fa-box"></i>Kurir</a>
+        <a href="https://wa.me/6285691451094?text=Halo%20Admin,%20mau%20jastip%20makanan" class="menu-item"><i class="fas fa-utensils"></i>Jastip</a>
+        <a href="https://wa.me/6285691451094?text=Halo%20Admin,%20mau%20titip%20belanja%20ke%20pasar" class="menu-item"><i class="fas fa-shopping-cart"></i>Pasar</a>
+    </div>
+</div>
+
+<div id="driver-tab" class="content hidden">
+    <div id="form-container" class="card">
+        <h3>Gabung Jadi Driver</h3>
+        <form id="formPendaftaran">
+            <input type="text" id="nama" class="input-field" placeholder="Nama Lengkap" required>
+            <input type="number" id="wa" class="input-field" placeholder="Nomor WA (08...)" required>
+            <input type="text" id="motor" class="input-field" placeholder="Tipe Motor & Plat No" required>
+            <button type="submit" id="btnKirim" class="btn-wa">GASS DAFTAR!</button>
+        </form>
+        <p style="text-align:center; font-size:12px; margin-top:15px;">
+            Atos kadaptar? <a href="javascript:void(0)" onclick="loginDriverWA()" style="color:blue; font-weight:bold;">Login via WA</a>
+        </p>
+    </div>
+
+    <div id="status-panel" class="card hidden">
+        <h3 id="driver-welcome">Wilujeng Sumping!</h3>
+        <div style="text-align: center; margin: 20px 0;">
+            <p>Status Narik Akang:</p>
+            <h2 id="text-status" style="color: var(--danger);">OFFLINE</h2>
+        </div>
+        <button id="btnToggleStatus" onclick="toggleOnline()" class="btn-wa">GO ONLINE</button>
+        <button onclick="logoutDriver()" style="background:none; border:none; color:gray; font-size:11px; margin-top:20px; text-decoration:underline; width:100%;">Ganti HP / Logout</button>
+    </div>
+</div>
+
+<div id="admin-tab" class="content hidden">
+    <div class="card">
+        <h3 style="margin-top:0"><i class="fas fa-user-shield"></i> Pantau Driver</h3>
+        <div id="map"></div>
+        <div style="overflow-x:auto;">
+            <table style="width:100%; font-size:12px; border-collapse:collapse;">
+                <thead><tr style="background:#f4f4f4;"><th style="padding:10px; text-align:left;">Driver</th><th style="padding:10px;">Status</th></tr></thead>
+                <tbody id="list-driver"></tbody>
+            </table>
+        </div>
+        <button onclick="logoutAdmin()" class="btn-wa" style="background:var(--danger); color:white; margin-top:20px;">Logout Admin</button>
+    </div>
+</div>
+
+<nav class="nav-bottom">
+    <a href="javascript:void(0)" class="nav-item active" onclick="bukaTab('home-tab', this)"><i class="fas fa-home"></i>Home</a>
+    <a href="javascript:void(0)" class="nav-item" onclick="bukaTab('driver-tab', this)"><i class="fas fa-id-card"></i>Driver</a>
+    <a href="javascript:void(0)" class="nav-item" onclick="bukaTab('admin-tab', this)"><i class="fas fa-user-shield"></i>Admin</a>
+</nav>
+
+<script>
+    const SB_URL = 'https://prqiiyifbdyvyfxucpwt.supabase.co';
+    const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBycWlpeWlmYmR5dnlmeHVjcHd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA5OTg3NzMsImV4cCI6MjA4NjU3NDc3M30.PSakQIwqBrJYYQTe4DEJtMd9olhxbSJ7nn8q7NSD5PY';
+    const client = supabase.createClient(SB_URL, SB_KEY);
+
+    let map, markers = [], currentDriverId = localStorage.getItem('parkud_id'), isOnline = false;
+
+    window.onload = () => { if(currentDriverId) tampilkanPanel(localStorage.getItem('parkud_nama')); };
+
+    async function bukaTab(id, el) {
+        if (id === 'admin-tab') {
+            const { data: { session } } = await client.auth.getSession();
+            if (!session) {
+                const email = prompt("Email Admin:");
+                const password = prompt("Password Admin:");
+                if(!email || !password) return;
+                const { error } = await client.auth.signInWithPassword({ email, password });
+                if (error) { alert("Login Admin Gagal!"); return; }
+            }
+            setTimeout(() => { muatDataAdmin(); }, 200);
+        }
+        document.querySelectorAll('.content').forEach(c => c.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    // LOGIKA DRIVER
+    async function loginDriverWA() {
+        const waInput = prompt("Nomor WA nu kadaptar:");
+        if(!waInput) return;
+        let fw = waInput.startsWith('0') ? '62'+waInput.substring(1) : waInput;
+        const { data } = await client.from('drivers').select('*').eq('wa', fw).single();
+        if(data) {
+            localStorage.setItem('parkud_id', data.id);
+            localStorage.setItem('parkud_nama', data.nama);
+            currentDriverId = data.id;
+            tampilkanPanel(data.nama);
+        } else { alert("Teu aya nomorna mang!"); }
+    }
+
+    function tampilkanPanel(nama) {
+        document.getElementById('form-container').classList.add('hidden');
+        document.getElementById('status-panel').classList.remove('hidden');
+        document.getElementById('driver-welcome').innerText = "Halo, " + nama;
+    }
+
+    async function toggleOnline() {
+        const btn = document.getElementById('btnToggleStatus');
+        btn.disabled = true;
+        if(!isOnline) {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                await client.from('drivers').update({ is_active: true, latitude: pos.coords.latitude, longitude: pos.coords.longitude }).eq('id', currentDriverId);
+                isOnline = true; updateStatusUI(true); btn.disabled = false;
+            }, () => { alert("Aktifkeun GPS!"); btn.disabled = false; });
+        } else {
+            await client.from('drivers').update({ is_active: false }).eq('id', currentDriverId);
+            isOnline = false; updateStatusUI(false); btn.disabled = false;
+        }
+    }
+
+    function updateStatusUI(on) {
+        document.getElementById('text-status').innerText = on ? "ONLINE" : "OFFLINE";
+        document.getElementById('text-status').style.color = on ? "var(--success)" : "var(--danger)";
+        document.getElementById('btnToggleStatus').innerText = on ? "STOP NARIK (OFFLINE)" : "GO ONLINE";
+        document.getElementById('btnToggleStatus').style.background = on ? "var(--danger)" : "var(--dark)";
+    }
+
+    document.getElementById('formPendaftaran').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let waNum = document.getElementById('wa').value;
+        if(waNum.startsWith('0')) waNum = '62' + waNum.substring(1);
+        const payload = { nama: document.getElementById('nama').value, wa: waNum, motor: document.getElementById('motor').value, is_active: false };
+        const { data, error } = await client.from('drivers').insert([payload]).select();
+        if(!error) {
+            localStorage.setItem('parkud_id', data[0].id);
+            localStorage.setItem('parkud_nama', data[0].nama);
+            currentDriverId = data[0].id; tampilkanPanel(data[0].nama);
+        }
+    });
+
+    // LOGIKA ADMIN
+    async function muatDataAdmin() {
+        if (!map) { map = L.map('map').setView([-6.8438, 106.7720], 13); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map); }
+        const { data } = await client.from('drivers').select('*');
+        markers.forEach(m => map.removeLayer(m));
+        const tbody = document.getElementById("list-driver"); tbody.innerHTML = "";
+        data.forEach(d => {
+            if(d.is_active && d.latitude) {
+                const m = L.marker([d.latitude, d.longitude]).addTo(map).bindPopup(d.nama);
+                markers.push(m);
+            }
+            tbody.innerHTML += `<tr><td style="padding:10px;"><b>${d.nama}</b></td><td style="padding:10px;text-align:center;">${d.is_active?'<span style="color:green">● Aktif</span>':'Offline'}</td></tr>`;
+        });
+    }
+
+    function logoutDriver() { localStorage.clear(); location.reload(); }
+    async function logoutAdmin() { await client.auth.signOut(); location.reload(); }
+</script>
+</body>
+</html>
